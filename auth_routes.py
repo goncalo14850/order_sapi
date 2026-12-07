@@ -2,8 +2,10 @@ from fastapi import APIRouter, Depends
 from models import User, db
 from sqlalchemy.orm import sessionmaker
 from dependencies import get_session
-from passlib.context import CryptContext
-from schemas import UserSchema
+from passlib.context import CRYPT_CONTEXT, ALGORITHM, ACESS_TOKEN_EXPIRE_MINUTES, SECRET_KEY
+from schemas import UserSchema, LoginSchema
+from jose import jwt, JWTError
+from datetime import datetime, timedelta, timezone 
 
 CRYPT_CONTEXT = CryptContext(schemes=["bcrypt"], deprecated="auto")
 auth_router = APIRouter(prefix="/auth",tags=["auth"])
@@ -12,6 +14,18 @@ auth_router = APIRouter(prefix="/auth",tags=["auth"])
 async def index():
     return { "message": "Auth router begins here"}
 
+def create_token(user_id: int):
+    token = f"dakfjbwk"
+    return token
+
+def authenticate_user(email: str, password: str, session = Depeds(get_session)):
+    user = session.query(User).filter(User.email==email).first()
+    if not user:
+        return False
+    if not CRYPT_CONTEXT.verify(password, user.password):
+        return False
+    return True
+    
 @auth_router.post("/register")
 async def register(name: str, email: str, password: str, session = Depends(get_session)):
 
@@ -28,3 +42,12 @@ async def register(name: str, email: str, password: str, session = Depends(get_s
         session.add(new_user)
         session.commit()
         return { "message": "User registered with success" }
+
+@auth_router.post("/login")
+async def login(data_login: LoginSchema, session = Depends(get_session)):
+    user = authenticate_user(data_login.email, data_login.password, session)
+    if not user:
+        raise HTTPException(status_code=400, detail="User not found")
+    else:
+        acess_token = create_token(user.id)
+        return { "access_token": acess_token, "token_type": "bearer" }, 200

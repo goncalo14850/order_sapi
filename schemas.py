@@ -8,11 +8,19 @@ class UserCreate(BaseModel):
     active: Optional[bool] 
     admin: Optional[bool] 
 
-class config:
+class Config:
     from_attributes = True
 
 class OrderSchema(BaseModel):
     user_id: int
 
+class Config:
+    from_attributes = True
+
+class LoginSchema(BaseModel):
+    email: str
+    password: str
+
     class Config:
         from_attributes = True
+
